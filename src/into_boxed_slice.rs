@@ -36,7 +36,7 @@ const impl<T> IntoBoxedSlice for Box<[T]>
     {
         self.shrink_to_fit();
 
-        let (ptr, len, cap, alloc) = self.into_raw_parts_with_alloc();
+        let (ptr, len, cap, alloc) = self.into_raw_parts_with_allocator();
         assert_eq!(len, cap, "Memory leak detected");
 
         unsafe {
