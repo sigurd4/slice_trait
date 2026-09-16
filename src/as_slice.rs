@@ -12,10 +12,20 @@ pub const trait AsSlice
     fn as_mut_slice(&mut self) -> &mut [Self::Elem];
 
     /// Yields pinned slice from generic
-    fn as_pin_slice(self: Pin<&Self>) -> Pin<&[Self::Elem]>;
+    fn as_pin_slice(self: Pin<&Self>) -> Pin<&[Self::Elem]>
+    {
+        unsafe {
+            Pin::new_unchecked(Pin::into_inner_unchecked(self).as_slice())
+        }
+    }
     
     /// Yields pinned mutable slice from generic
-    fn as_pin_mut_slice(self: Pin<&mut Self>) -> Pin<&mut [Self::Elem]>;
+    fn as_pin_mut_slice(self: Pin<&mut Self>) -> Pin<&mut [Self::Elem]>
+    {
+        unsafe {
+            Pin::new_unchecked(Pin::into_inner_unchecked(self).as_mut_slice())
+        }
+    }
 }
 
 const impl<T> AsSlice for [T]
@@ -52,18 +62,6 @@ const impl<T, const N: usize> AsSlice for [T; N]
     {
         self.as_mut_slice()
     }
-    fn as_pin_slice(self: Pin<&Self>) -> Pin<&[Self::Elem]>
-    {
-        unsafe {
-            Pin::new_unchecked(Pin::into_inner_unchecked(self).as_slice())
-        }
-    }
-    fn as_pin_mut_slice(self: Pin<&mut Self>) -> Pin<&mut [Self::Elem]>
-    {
-        unsafe {
-            Pin::new_unchecked(Pin::into_inner_unchecked(self).as_mut_slice())
-        }
-    }
 }
 
 #[cfg(feature = "alloc")]
@@ -80,18 +78,6 @@ where
     fn as_mut_slice(&mut self) -> &mut [Self::Elem]
     {
         self.as_mut_slice()
-    }
-    fn as_pin_slice(self: Pin<&Self>) -> Pin<&[Self::Elem]>
-    {
-        unsafe {
-            Pin::new_unchecked(Pin::into_inner_unchecked(self).as_slice())
-        }
-    }
-    fn as_pin_mut_slice(self: Pin<&mut Self>) -> Pin<&mut [Self::Elem]>
-    {
-        unsafe {
-            Pin::new_unchecked(Pin::into_inner_unchecked(self).as_mut_slice())
-        }
     }
 }
 
@@ -110,17 +96,5 @@ where
     fn as_mut_slice(&mut self) -> &mut [Self::Elem]
     {
         (**self).as_mut_slice()
-    }
-    fn as_pin_slice(self: Pin<&Self>) -> Pin<&[Self::Elem]>
-    {
-        unsafe {
-            Pin::new_unchecked(Pin::into_inner_unchecked(self).as_slice())
-        }
-    }
-    fn as_pin_mut_slice(self: Pin<&mut Self>) -> Pin<&mut [Self::Elem]>
-    {
-        unsafe {
-            Pin::new_unchecked(Pin::into_inner_unchecked(self).as_mut_slice())
-        }
     }
 }
