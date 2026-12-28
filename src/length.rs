@@ -1,4 +1,8 @@
-use core::{fmt, hash::Hash, marker::{Destruct, Freeze}};
+use core::{
+    fmt,
+    hash::Hash,
+    marker::{Destruct, Freeze}
+};
 
 macro_rules! op {
     ($trait:ident 1) => {
@@ -40,60 +44,31 @@ macro_rules! op {
     };
 }
 
-#[rustc_on_unimplemented(
-    message = "`{Self}` is not a valid bulk length",
-    label = "The only valid lengths are `[_]` or `[_; _]`",
-)]
+#[rustc_on_unimplemented(message = "`{Self}` is not a valid bulk length", label = "The only valid lengths are `[_]` or `[_; _]`")]
 pub trait Length: private::Length<_Value = Self::Value>
 {
     type Value: LengthValue<Length<Self::Elem> = Self, _Length<Self::Elem> = Self, Metadata = Self::Metadata, _Metadata = Self::Metadata>
-        + LengthIntersect<Self::_Value, Output = Self::_Value>
-        /*+ LengthIntersect<usize, Output = usize>
-        + LengthMin<Self::_Value, Output = Self::_Value>
-        + LengthMin<usize, Output = usize>
-        + LengthMax<Self::_Value, Output = Self::_Value>
-        + LengthMax<[(); 0], Output = Self::_Value>
-        + LengthMax<usize, Output = usize>
-        + LengthAdd<[(); 0], Output = Self::_Value>
-        + LengthAdd<usize, Output = usize>
-        + LengthSub<[(); 0], Output = Self::_Value>
-        + LengthSub<usize, Output = usize>
-        + LengthMul<[(); 1], Output = Self::_Value>
-        + LengthMul<usize, Output = usize>
-        + LengthDiv<[(); 1], Output = Self::_Value>
-        + LengthDiv<usize, Output = usize>
-        + LengthSaturatingAdd<[(); 0], Output = Self::_Value>
-        + LengthSaturatingAdd<usize, Output = usize>
-        + LengthSaturatingSub<[(); 0], Output = Self::_Value>
-        + LengthSaturatingSub<usize, Output = usize>
-        + LengthSaturatingMul<[(); 1], Output = Self::_Value>
-        + LengthSaturatingMul<usize, Output = usize>
-        + LengthSaturatingDiv<[(); 1], Output = Self::_Value>
-        + LengthSaturatingDiv<usize, Output = usize>
-        + LengthDivCeil<[(); 1], Output = Self::_Value>
-        + LengthDivCeil<usize, Output = usize>
-        + LengthDivFloor<[(); 1], Output = Self::_Value>
-        + LengthDivFloor<usize, Output = usize>
-        + LengthWindowed<[(); 1], Output = Self::_Value>*/
-        ;
+        + LengthIntersect<Self::_Value, Output = Self::_Value>;
     type Mapped<U>: Length<Elem = U, Value = Self::Value, _Value = Self::Value, Metadata = Self::Metadata> + ?Sized = value::Length<Self::Value, U>;
 
-    op!(Intersect [2]);
-    op!(Min [2]);
-    op!(Max [2]);
-    op!(Add [2]);
-    op!(Sub [2]);
-    op!(Mul [2]);
-    op!(Div [2]);
-    op!(Rem [2]);
-    op!(SaturatingAdd [2]);
-    op!(SaturatingSub [2]);
-    op!(SaturatingMul [2]);
-    op!(SaturatingDiv [2]);
-    op!(DivCeil [2]);
-    op!(DivFloor [2]);
-    op!(Windowed [2]);
-    op!(Interspersed [1]);
+    op!(Intersect[2]);
+    op!(Min[2]);
+    op!(Max[2]);
+    op!(Add[2]);
+    op!(Sub[2]);
+    op!(Mul[2]);
+    op!(Div[2]);
+    op!(Rem[2]);
+    op!(SaturatingAdd[2]);
+    op!(SaturatingSub[2]);
+    op!(SaturatingMul[2]);
+    op!(SaturatingDiv[2]);
+    op!(DivCeil[2]);
+    op!(DivFloor[2]);
+    op!(Windowed[2]);
+    op!(Interspersed[1]);
+    op!(Convolved[2]);
+    op!(NextPowerOfTwo[1]);
 }
 impl<T> Length for T
 where
@@ -118,6 +93,8 @@ op!(pub DivCeil [2]);
 op!(pub DivFloor [2]);
 op!(pub Windowed [2]);
 op!(pub Interspersed [1]);
+op!(pub Convolved [2]);
+op!(pub NextPowerOfTwo [1]);
 
 pub use crate::Elem;
 use crate::length::ops::*;
@@ -179,6 +156,8 @@ pub mod value
     op!(DivFloor::div_floor 2);
     op!(Windowed::windowed 2);
     op!(Interspersed::interspersed 1);
+    op!(Convolved::convolved 2);
+    op!(NextPowerOfTwo::next_power_of_two 1);
 
     macro_rules! cmp_op {
         ($($op:ident)* -> $ret:ty) => {
@@ -193,12 +172,26 @@ pub mod value
             )*
         };
     }
-    
+
     cmp_op!(cmp -> Ordering);
     cmp_op!(eq ne gt lt ge le -> bool);
 
     macro_rules! checked_op {
-        ($($trait:ident::$fn:ident)*) => {
+        ([1] $($trait:ident::$fn:ident)*) => {
+            $(
+                pub const fn ${concat(checked_, $fn)}<X>(x: X) -> Option<$trait<X>>
+                where
+                    X: LengthValue
+                {
+                    match usize::${concat(checked_, $fn)}(len(x))
+                    {
+                        Some(_) => Some($fn(x)),
+                        None => None
+                    }
+                }
+            )*
+        };
+        ([2] $($trait:ident::$fn:ident)*) => {
             $(
                 pub const fn ${concat(checked_, $fn)}<L, R>(lhs: L, rhs: R) -> Option<$trait<L, R>>
                 where
@@ -214,7 +207,8 @@ pub mod value
             )*
         };
     }
-    checked_op!(Sub::sub Add::add Mul::mul Div::div Rem::rem);
+    checked_op!([1] NextPowerOfTwo::next_power_of_two);
+    checked_op!([2] Sub::sub Add::add Mul::mul Div::div Rem::rem);
 }
 
 pub const fn as_metadata<T>(len: &T) -> T::Metadata
@@ -245,35 +239,27 @@ pub const fn from_raw_parts<'a, T>(ptr: *const T::Elem, metadata: T::Metadata) -
 where
     T: Length + ?Sized
 {
-    unsafe {
-        ptr_from_raw_parts::<T>(ptr, metadata).as_ref().unwrap()
-    }
+    unsafe { ptr_from_raw_parts::<T>(ptr, metadata).as_ref().unwrap() }
 }
 pub const fn from_raw_parts_mut<'a, T>(ptr: *mut T::Elem, metadata: T::Metadata) -> &'a mut T
 where
     T: Length + ?Sized
 {
-    unsafe {
-        ptr_from_raw_parts_mut::<T>(ptr, metadata).as_mut().unwrap()
-    }
+    unsafe { ptr_from_raw_parts_mut::<T>(ptr, metadata).as_mut().unwrap() }
 }
 pub const fn from_ptr_len<'a, T, L>(ptr: *const T, len: L) -> &'a L::Length<T>
 where
     L: LengthValue,
     T: 'a
 {
-    unsafe {
-        ptr_from_ptr_len(ptr, len).as_ref().unwrap()
-    }
+    unsafe { ptr_from_ptr_len(ptr, len).as_ref().unwrap() }
 }
 pub const fn from_mut_ptr_len<'a, T, L>(ptr: *mut T, len: L) -> &'a mut L::Length<T>
 where
     L: LengthValue,
     T: 'a
 {
-    unsafe {
-        ptr_from_mut_ptr_len(ptr, len).as_mut().unwrap()
-    }
+    unsafe { ptr_from_mut_ptr_len(ptr, len).as_mut().unwrap() }
 }
 pub const fn ptr_from_raw_parts<T>(ptr: *const T::Elem, metadata: T::Metadata) -> *const T
 where
@@ -304,36 +290,41 @@ where
 
 pub trait LengthValue: const private::LengthValue<_Length<()> = Self::Length<()>, _Metadata = Self::Metadata>
 {
-    type Length<T>: Length<Elem = T, Value = Self, _Value = Self, Metadata = Self::Metadata,
-        Intersect<Self::Length<T>> = Self::Length<T>,
-        /*Intersect<[T]> = [T],
-        Min<Self::Length<T>> = Self::Length<T>,
-        Min<[T]> = [T],
-        Max<Self::Length<T>> = Self::Length<T>,
-        Max<[T; 0]> = Self::Length<T>,
-        Max<[T]> = [T],
-        Add<[T; 0]> = Self::Length<T>,
-        Add<[T]> = [T],
-        Sub<[T; 0]> = Self::Length<T>,
-        Sub<[T]> = [T],
-        Mul<[T; 1]> = Self::Length<T>,
-        Mul<[T]> = [T],
-        Div<[T; 1]> = Self::Length<T>,
-        Div<[T]> = [T],
-        SaturatingAdd<[T; 0]> = Self::Length<T>,
-        SaturatingAdd<[T]> = [T],
-        SaturatingSub<[T; 0]> = Self::Length<T>,
-        SaturatingSub<[T]> = [T],
-        SaturatingMul<[T; 1]> = Self::Length<T>,
-        SaturatingMul<[T]> = [T],
-        SaturatingDiv<[T; 1]> = Self::Length<T>,
-        SaturatingDiv<[T]> = [T],
-        DivCeil<[T; 1]> = Self::Length<T>,
-        DivCeil<[T]> = [T],
-        DivFloor<[T; 1]> = Self::Length<T>,
-        DivFloor<[T]> = [T],
-        Windowed<[T; 1]> = Self::Length<T>*/
-    > + ?Sized;
+    type Length<T>: Length<
+            Elem = T,
+            Value = Self,
+            _Value = Self,
+            Metadata = Self::Metadata,
+            Intersect<Self::Length<T>> = Self::Length<T> /*Intersect<[T]> = [T],
+                                                         Min<Self::Length<T>> = Self::Length<T>,
+                                                         Min<[T]> = [T],
+                                                         Max<Self::Length<T>> = Self::Length<T>,
+                                                         Max<[T; 0]> = Self::Length<T>,
+                                                         Max<[T]> = [T],
+                                                         Add<[T; 0]> = Self::Length<T>,
+                                                         Add<[T]> = [T],
+                                                         Sub<[T; 0]> = Self::Length<T>,
+                                                         Sub<[T]> = [T],
+                                                         Mul<[T; 1]> = Self::Length<T>,
+                                                         Mul<[T]> = [T],
+                                                         Div<[T; 1]> = Self::Length<T>,
+                                                         Div<[T]> = [T],
+                                                         SaturatingAdd<[T; 0]> = Self::Length<T>,
+                                                         SaturatingAdd<[T]> = [T],
+                                                         SaturatingSub<[T; 0]> = Self::Length<T>,
+                                                         SaturatingSub<[T]> = [T],
+                                                         SaturatingMul<[T; 1]> = Self::Length<T>,
+                                                         SaturatingMul<[T]> = [T],
+                                                         SaturatingDiv<[T; 1]> = Self::Length<T>,
+                                                         SaturatingDiv<[T]> = [T],
+                                                         DivCeil<[T; 1]> = Self::Length<T>,
+                                                         DivCeil<[T]> = [T],
+                                                         DivFloor<[T; 1]> = Self::Length<T>,
+                                                         DivFloor<[T]> = [T],
+                                                         Windowed<[T; 1]> = Self::Length<T>,
+                                                         Convolved<[T; 1]> = Self::Length<T>,
+                                                         Convolved<[T; 0]> = [T; 0],*/
+        > + ?Sized;
     type Metadata: fmt::Debug + Copy + Send + Sync + const Ord + Hash + Unpin + Freeze + const Default + const Destruct + 'static;
 
     op!(Intersect 2);
@@ -352,6 +343,8 @@ pub trait LengthValue: const private::LengthValue<_Length<()> = Self::Length<()>
     op!(DivFloor 2);
     op!(Windowed 2);
     op!(Interspersed 1);
+    op!(Convolved 2);
+    op!(NextPowerOfTwo 1);
 }
 impl<T> LengthValue for T
 where
@@ -483,6 +476,8 @@ mod ops
     op!(DivFloor::div_floor(a, b) a.div_floor(b));
     op!(Windowed::windowed(a, b) a.saturating_sub(b - 1));
     op!(Interspersed::interspersed(a) a + a.saturating_sub(1));
+    op!(Convolved::convolved(a, b)(a + b).saturating_sub(1));
+    op!(NextPowerOfTwo::next_power_of_two(a) a.next_power_of_two());
 }
 
 mod private
@@ -495,10 +490,7 @@ mod private
     use crate::AsSlice;
 
     #[doc(hidden)]
-    #[rustc_on_unimplemented(
-        message = "`{Self}` is not a valid length",
-        label = "The only valid lengths are `[_]` or `[_; _]`",
-    )]
+    #[rustc_on_unimplemented(message = "`{Self}` is not a valid length", label = "The only valid lengths are `[_]` or `[_; _]`")]
     pub trait Length: AsSlice + Pointee
     {
         #[doc(hidden)]
@@ -520,7 +512,7 @@ mod private
         type _Length<T>: Length<Elem = T, _Value = Self, Metadata = Self::_Metadata> + ?Sized;
         #[doc(hidden)]
         type _Metadata: fmt::Debug + Copy + Send + Sync + const Ord + Hash + Unpin + Freeze + const Default + const Destruct + 'static;
-        
+
         fn or_len(n: usize) -> Self;
         fn from_metadata(n: Self::_Metadata) -> Self;
         fn into_metadata(len: Self) -> Self::_Metadata;
@@ -535,14 +527,17 @@ mod private
         {
             n
         }
+
         fn from_metadata(n: Self::_Metadata) -> Self
         {
             n
         }
+
         fn into_metadata(len: Self) -> Self::_Metadata
         {
             len
         }
+
         fn len(len: Self) -> usize
         {
             len
@@ -557,14 +552,14 @@ mod private
         {
             [(); N]
         }
+
         fn from_metadata((): Self::_Metadata) -> Self
         {
             [(); N]
         }
-        fn into_metadata(_len: Self) -> Self::_Metadata
-        {
-            
-        }
+
+        fn into_metadata(_len: Self) -> Self::_Metadata {}
+
         fn len(_len: Self) -> usize
         {
             N
@@ -580,3 +575,4 @@ mod test
     #[allow(unused)]
     const TEST: Sub<[(); 5], [(); 2]> = [(), (), ()];
 }
+
