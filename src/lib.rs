@@ -15,7 +15,6 @@
 #![cfg_attr(feature = "length", feature(rustc_attrs))]
 #![cfg_attr(feature = "length", feature(const_destruct))]
 #![cfg_attr(feature = "same", feature(specialization))]
-#![cfg_attr(feature = "alloc", feature(allocator_api))]
 
 //! A trait for any slice, with item as an associated type.
 //!
@@ -67,7 +66,7 @@ mod test
     {
         const A: &[i32] = [1, 2, 3].as_slice();
 
-        const fn first<'a, S: ~const Slice + ?Sized>(slice: &'a S) -> Option<&'a S::Elem>
+        const fn first<'a, S: [const] Slice + ?Sized>(slice: &'a S) -> Option<&'a S::Elem>
         where
             S::Elem: Copy
         {
