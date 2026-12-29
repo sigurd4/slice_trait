@@ -8,7 +8,7 @@
 #![cfg_attr(feature = "length", feature(int_roundings))]
 #![cfg_attr(feature = "length", feature(macro_metavar_expr_concat))]
 #![cfg_attr(feature = "length", feature(freeze))]
-#![cfg_attr(feature = "length", feature(generic_const_exprs))]
+#![cfg_attr(feature = "length", feature(gca_min_const_items, gca_const_items, generic_const_items, function_arg_const_generics))]
 #![cfg_attr(feature = "length", feature(const_result_trait_fn))]
 #![cfg_attr(feature = "length", feature(const_cmp))]
 #![cfg_attr(feature = "length", feature(const_default))]
@@ -66,7 +66,7 @@ mod test
     {
         const A: &[i32] = [1, 2, 3].as_slice();
 
-        const fn first<'a, S: [const] Slice + ?Sized>(slice: &'a S) -> Option<&'a S::Elem>
+        const fn first<S: [const] Slice + ?Sized>(slice: &S) -> Option<&S::Elem>
         where
             S::Elem: Copy
         {

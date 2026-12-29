@@ -358,6 +358,8 @@ mod ops
 {
     use super::*;
 
+    use core::gca;
+
     use crate::same::Same;
 
     #[doc(hidden)]
@@ -385,7 +387,7 @@ mod ops
     }
 
     macro_rules! op {
-        ($trait:ident::$fn:ident($x:ident) $expr:expr) => {
+        ($const:ident = $trait:ident::$fn:ident($x:ident) $expr:expr) => {
             #[doc(hidden)]
             pub const trait ${concat(Length, $trait)}: LengthValue
             {
@@ -407,20 +409,19 @@ mod ops
                     $expr.same().ok().unwrap()
                 }
             }
+            pub const $const<const $x: usize>: usize = $expr;
             #[allow(non_upper_case_globals)]
             const impl<const $x: usize> ${concat(Length, $trait)} for [(); $x]
-            where
-                [(); $expr]:
             {
-                type Output = [(); $expr];
+                type Output = [(); gca!($const::<gca!($x)>)];
 
                 fn $fn(_: Self) -> Self::Output
                 {
-                    [(); $expr]
+                    [(); gca!($const::<gca!($x)>)]
                 }
             }
         };
-        ($trait:ident::$fn:ident($lhs:ident, $rhs:ident) $expr:expr) => {
+        ($const:ident = $trait:ident::$fn:ident($lhs:ident, $rhs:ident) $expr:expr) => {
             #[doc(hidden)]
             pub const trait ${concat(Length, $trait)}<R>: LengthValue
             where
@@ -446,38 +447,37 @@ mod ops
                     $expr.same().ok().unwrap()
                 }
             }
+            pub const $const<const $lhs: usize, const $rhs: usize>: usize = $expr;
             #[allow(non_upper_case_globals)]
             const impl<const $lhs: usize, const $rhs: usize> ${concat(Length, $trait)}<[(); $rhs]> for [(); $lhs]
-            where
-                [(); $expr]:
             {
-                type Output = [(); $expr];
+                type Output = [(); gca!($const::<{$lhs}, gca!($rhs)>)];
 
-                fn $fn(_: Self, _: [(); $rhs]) -> Self::Output
+                fn $fn(_: Self, _: [(); gca!($rhs)]) -> Self::Output
                 {
-                    [(); $expr]
+                    [(); gca!($const::<gca!($lhs), gca!($rhs)>)]
                 }
             }
         };
     }
 
-    op!(Min::min(a, b) Ord::min(a, b));
-    op!(Max::max(a, b) Ord::max(a, b));
-    op!(Add::add(a, b) a + b);
-    op!(Sub::sub(a, b) a - b);
-    op!(Mul::mul(a, b) a*b);
-    op!(Div::div(a, b) a/b);
-    op!(Rem::rem(a, b) a % b);
-    op!(SaturatingAdd::saturating_add(a, b) a.saturating_add(b));
-    op!(SaturatingSub::saturating_sub(a, b) a.saturating_sub(b));
-    op!(SaturatingMul::saturating_mul(a, b) a.saturating_mul(b));
-    op!(SaturatingDiv::saturating_div(a, b) a.saturating_div(b));
-    op!(DivCeil::div_ceil(a, b) a.div_ceil(b));
-    op!(DivFloor::div_floor(a, b) a.div_floor(b));
-    op!(Windowed::windowed(a, b) a.saturating_sub(b - 1));
-    op!(Interspersed::interspersed(a) a + a.saturating_sub(1));
-    op!(Convolved::convolved(a, b)(a + b).saturating_sub(1));
-    op!(NextPowerOfTwo::next_power_of_two(a) a.next_power_of_two());
+    op!(MIN = Min::min(a, b) Ord::min(a, b));
+    op!(MAX = Max::max(a, b) Ord::max(a, b));
+    op!(ADD = Add::add(a, b) a + b);
+    op!(SUB = Sub::sub(a, b) a - b);
+    op!(MUL = Mul::mul(a, b) a*b);
+    op!(DIV = Div::div(a, b) a/b);
+    op!(REM = Rem::rem(a, b) a % b);
+    op!(SATURATING_ADD = SaturatingAdd::saturating_add(a, b) a.saturating_add(b));
+    op!(SATURATING_SUB = SaturatingSub::saturating_sub(a, b) a.saturating_sub(b));
+    op!(SATURATING_MUL = SaturatingMul::saturating_mul(a, b) a.saturating_mul(b));
+    op!(SATURATING_DIV = SaturatingDiv::saturating_div(a, b) a.saturating_div(b));
+    op!(DIV_CEIL = DivCeil::div_ceil(a, b) a.div_ceil(b));
+    op!(DIV_FLOOR = DivFloor::div_floor(a, b) a.div_floor(b));
+    op!(WINDOWED = Windowed::windowed(a, b) a.saturating_sub(b - 1));
+    op!(INTERSPERSED = Interspersed::interspersed(a) a + a.saturating_sub(1));
+    op!(CONVOLVED = Convolved::convolved(a, b)(a + b).saturating_sub(1));
+    op!(NEXT_POWER_OF_TWO = NextPowerOfTwo::next_power_of_two(a) a.next_power_of_two());
 }
 
 mod private
