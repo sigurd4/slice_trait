@@ -36,10 +36,12 @@ macro_rules! op {
             <Lhs as ops::${concat(Length, $trait)}<Rhs>>::$fn(lhs, rhs)
         }
     };
-    (pub $trait:ident [1]) => {
+    (pub $(const $const:ident =)? type $trait:ident [1]) => {
+        $(pub use ops::$const;)?
         pub type $trait<X> = <X as Length>::$trait;
     };
-    (pub $trait:ident [2]) => {
+    (pub $(const $const:ident =)? type $trait:ident [2]) => {
+        $(pub use ops::$const;)?
         pub type $trait<Lhs, Rhs> = <Lhs as Length>::$trait<Rhs>;
     };
 }
@@ -77,24 +79,24 @@ where
     type Value = Self::_Value;
 }
 
-op!(pub Intersect [2]);
-op!(pub Min [2]);
-op!(pub Max [2]);
-op!(pub Add [2]);
-op!(pub Sub [2]);
-op!(pub Mul [2]);
-op!(pub Div [2]);
-op!(pub Rem [2]);
-op!(pub SaturatingAdd [2]);
-op!(pub SaturatingSub [2]);
-op!(pub SaturatingMul [2]);
-op!(pub SaturatingDiv [2]);
-op!(pub DivCeil [2]);
-op!(pub DivFloor [2]);
-op!(pub Windowed [2]);
-op!(pub Interspersed [1]);
-op!(pub Convolved [2]);
-op!(pub NextPowerOfTwo [1]);
+op!(pub type Intersect [2]);
+op!(pub const MIN = type Min [2]);
+op!(pub const MAX = type Max [2]);
+op!(pub const ADD = type Add [2]);
+op!(pub const SUB = type Sub [2]);
+op!(pub const MUL = type Mul [2]);
+op!(pub const DIV = type Div [2]);
+op!(pub const REM = type Rem [2]);
+op!(pub const SATURATING_ADD = type SaturatingAdd [2]);
+op!(pub const SATURATING_SUB = type SaturatingSub [2]);
+op!(pub const SATURATING_MUL = type SaturatingMul [2]);
+op!(pub const SATURATING_DIV = type SaturatingDiv [2]);
+op!(pub const DIV_CEIL = type DivCeil [2]);
+op!(pub const DIV_FLOOR = type DivFloor [2]);
+op!(pub const WINDOWED = type Windowed [2]);
+op!(pub const INTERSPERSED = type Interspersed [1]);
+op!(pub const CONVOLVED = type Convolved [2]);
+op!(pub const NEXT_POWER_OF_TWO = type NextPowerOfTwo [1]);
 
 pub use crate::Elem;
 use crate::length::ops::*;
