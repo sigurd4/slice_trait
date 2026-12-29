@@ -409,6 +409,7 @@ mod ops
                     $expr.same().ok().unwrap()
                 }
             }
+            #[allow(non_upper_case_globals)]
             pub const $const<const $x: usize>: usize = $expr;
             #[allow(non_upper_case_globals)]
             const impl<const $x: usize> ${concat(Length, $trait)} for [(); $x]
@@ -447,6 +448,7 @@ mod ops
                     $expr.same().ok().unwrap()
                 }
             }
+            #[allow(non_upper_case_globals)]
             pub const $const<const $lhs: usize, const $rhs: usize>: usize = $expr;
             #[allow(non_upper_case_globals)]
             const impl<const $lhs: usize, const $rhs: usize> ${concat(Length, $trait)}<[(); $rhs]> for [(); $lhs]
